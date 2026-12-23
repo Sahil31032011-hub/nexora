@@ -714,3 +714,354 @@ input {
     display: none;
   }
 }
+
+/* NEXORA AUTH DESIGN RESTORE */
+
+.auth-page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 15% 15%, #57335f 0%, transparent 45%),
+    radial-gradient(ellipse at 85% 85%, #452b68 0%, transparent 45%),
+    linear-gradient(135deg, #130d20, #21132f, #160d25);
+}
+
+.floating-hearts {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.floating-hearts span {
+  position: absolute;
+  bottom: -60px;
+  left: calc(var(--i) * 8% + 2%);
+  color: #f3a5d1;
+  font-size: calc(16px + (var(--i) % 4) * 9px);
+  opacity: 0;
+  animation: heartFloat calc(7s + var(--i) * 0.7s) linear infinite;
+  animation-delay: calc(var(--i) * -1.2s);
+  text-shadow: 0 0 15px rgba(255, 140, 210, .7);
+}
+
+@keyframes heartFloat {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(.7);
+    opacity: 0;
+  }
+  15% { opacity: .7; }
+  80% { opacity: .5; }
+  100% {
+    transform: translateY(-115vh) rotate(35deg) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 440px);
+  border: 1px solid rgba(236, 169, 220, .3);
+  border-radius: 26px;
+  background: rgba(35, 23, 47, .88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 20px 70px rgba(0,0,0,.45),
+              0 0 35px rgba(213,133,205,.12);
+  animation: authAppear .7s ease both;
+}
+
+@keyframes authAppear {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-symbol {
+  width: 65px;
+  height: 65px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 19px;
+  background: linear-gradient(135deg, #f0a5cf, #a78bfa);
+  color: #28132f;
+  font-size: 32px;
+  font-weight: 900;
+  box-shadow: 0 5px 25px rgba(224,153,213,.3);
+}
+
+.auth-small,
+.auth-footer {
+  color: #e9a8d0;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+.auth-subtitle {
+  color: #b9a9c5;
+  line-height: 1.6;
+}
+
+.auth-card form label {
+  display: block;
+  margin-top: 17px;
+  color: #e9d9ed;
+  font-size: 14px;
+}
+
+.auth-card input {
+  box-sizing: border-box;
+  margin-top: 8px;
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  padding-right: 65px;
+}
+
+.show-password {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-25%);
+  border: 0;
+  background: transparent;
+  color: #efaed4;
+  cursor: pointer;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #eaa3ce, #b69af7);
+  color: #24132d;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.auth-submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(234,163,206,.3);
+}
+
+.auth-submit:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.auth-switch {
+  margin-top: 22px;
+  color: #b9a9c5;
+  text-align: center;
+}
+
+.auth-switch button {
+  margin-left: 5px;
+  border: 0;
+  background: transparent;
+  color: #efaed4;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.auth-error {
+  color: #ffb8c7;
+  overflow-wrap: anywhere;
+}
+
+.auth-message {
+  color: #b8f5d7;
+  overflow-wrap: anywhere;
+}
+
+.auth-footer {
+  margin-top: 25px;
+  text-align: center;
+  font-size: 9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-hearts span,
+  .auth-card {
+    animation: none;
+  }
+}
+
+
+/* NEXORA FULLSCREEN CALL */
+.nexora-call {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px;
+  background: #100b19;
+  color: white;
+}
+
+.nexora-call.minimized {
+  inset: auto 16px 16px auto;
+  width: 280px;
+  min-height: 65px;
+  border: 1px solid #9d70bd;
+  border-radius: 16px;
+  background: #251832;
+  padding: 12px;
+}
+
+.nexora-call-top {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nexora-call-top button,
+.nexora-call-controls button {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 17px;
+  background: #49315f;
+  color: white;
+  cursor: pointer;
+}
+
+.nexora-call-videos {
+  width: min(100%, 1000px);
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 12px;
+}
+
+.nexora-call-videos video {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  object-fit: cover;
+  border-radius: 18px;
+  background: #21182b;
+}
+
+.nexora-call-videos video:last-child {
+  max-height: 180px;
+}
+
+.nexora-audio-screen {
+  display: grid;
+  place-items: center;
+  flex: 1;
+}
+
+.nexora-audio-avatar {
+  width: 120px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #49315f;
+  font-size: 48px;
+}
+
+.nexora-call-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nexora-call-controls .end-call-button {
+  background: #c52d4b;
+}
+
+.nexora-call-status {
+  color: #d9c5e9;
+}
+
+@media (max-width: 600px) {
+  .nexora-call {
+    padding: 12px;
+  }
+
+  .nexora-call-videos {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 110px;
+  }
+
+  .nexora-call-videos video:last-child {
+    max-height: 110px;
+  }
+
+  .nexora-call-controls {
+    width: 100%;
+  }
+
+  .nexora-call-controls button {
+    flex: 1 1 40%;
+  }
+}
+
+
+/* EMOJI PICKER */
+.emoji-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  max-height: 180px;
+  overflow-y: auto;
+  background: #241832;
+  border-top: 1px solid #49334f;
+}
+
+.emoji-picker button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: #382443;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.emoji-picker button:hover {
+  background: #60416f;
+}
+
+/* DELETE MESSAGE */
+.delete-message-button {
+  display: block;
+  margin: 7px 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid #bd5268;
+  border-radius: 7px;
+  background: transparent;
+  color: #ffb5c2;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.delete-message-button:hover {
+  background: #762d45;
+  color: white;
+}

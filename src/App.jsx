@@ -52,6 +52,7 @@ function Dashboard({ user }) {
   const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState("");
+  const [showEmoji, setShowEmoji] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -530,7 +531,31 @@ function Dashboard({ user }) {
               <div ref={bottomRef} />
             </div>
 
+            {showEmoji && (
+              <div className="emoji-picker">
+                {["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😍","🥰","😘","😎","🤔","😭","😡","👍","👎","👏","🙏","❤️","💕","💖","🔥","🎉","✨","💯","🥳","🤝","🙌","💀","👀","😴","🤗","😇","🤩","😋","🤭","💔","🌹","⭐","🚀","🎂","😜","😉","😌","🥺","😏","🤯","🫶","💫"].map(emoji => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => setMessage(current => current + emoji)}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <form className="message-form" onSubmit={sendText}>
+              <button
+                type="button"
+                className="attach-button"
+                onClick={() => setShowEmoji(value => !value)}
+                disabled={busy}
+                title="Choose emoji"
+              >
+                😀
+              </button>
+
               <button
                 type="button"
                 className="attach-button"

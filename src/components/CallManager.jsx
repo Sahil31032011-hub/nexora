@@ -13,8 +13,13 @@ export default function CallManager({ user, activeChat }) {
   const [status, setStatus] = useState("");
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
+  const [speakerOff, setSpeakerOff] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const pcRef = useRef(null);
+  const screenStreamRef = useRef(null);
+  const remoteAudioRef = useRef(null);
   const streamRef = useRef(null);
   const channelRef = useRef(null);
   const remoteVideoRef = useRef(null);
@@ -22,6 +27,12 @@ export default function CallManager({ user, activeChat }) {
   const seenSignals = useRef(new Set());
 
   function closeConnection() {
+    if (screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach(track => track.stop());
+      screenStreamRef.current = null;
+    }
+    setSharing(false);
+
     if (pcRef.current) {
       pcRef.current.close();
       pcRef.current = null;
@@ -40,8 +51,14 @@ export default function CallManager({ user, activeChat }) {
       localVideoRef.current.srcObject = null;
     }
 
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.srcObject = null;
+    }
+
     setMuted(false);
     setCameraOff(false);
+    setSpeakerOff(false);
+    setMinimized(false);
   }
 
   async function getMedia(video) {
@@ -69,6 +86,11 @@ export default function CallManager({ user, activeChat }) {
     pc.ontrack = event => {
       if (remoteVideoRef.current) {
         remoteVideoRef.current.srcObject = event.streams[0];
+      }
+      if (remoteAudioRef.current) {
+        remoteAudioRef.current.srcObject = event.streams[0];
+        remoteAudioRef.current.muted = speakerOff;
+        remoteAudioRef.current.play().catch(() => {});
       }
     };
 
@@ -194,6 +216,18 @@ export default function CallManager({ user, activeChat }) {
   }
 
   useEffect(() => {
+    if (!call?.video) return;
+
+    const stream = streamRef.current;
+    const videoElement = localVideoRef.current;
+
+    if (stream && videoElement) {
+      videoElement.srcObject = stream;
+      videoElement.play().catch(() => {});
+    }
+  }, [call]);
+
+  useEffect(() => {
     if (!activeChat) return;
 
     seenSignals.current.clear();
@@ -285,6 +319,77 @@ export default function CallManager({ user, activeChat }) {
     setMuted(next);
   }
 
+  function toggleSpeaker() {
+    const next = !speakerOff;
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.muted = next;
+    }
+    setSpeakerOff(next);
+  }
+
+  async function toggleScreenShare() {
+    const pc = pcRef.current;
+
+    if (!pc || !call?.video) return;
+
+    try {
+      if (sharing) {
+        const cameraTrack = streamRef.current?.getVideoTracks()[0];
+        const sender = pc.getSenders().find(item => item.track?.kind === "video");
+
+        if (cameraTrack && sender) {
+          await sender.replaceTrack(cameraTrack);
+        }
+
+        screenStreamRef.current?.getTracks().forEach(track => track.stop());
+        screenStreamRef.current = null;
+        setSharing(false);
+        return;
+      }
+
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        setStatus("Screen sharing is not supported by this browser.");
+        return;
+      }
+
+      const screenStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+      });
+
+      const screenTrack = screenStream.getVideoTracks()[0];
+      const sender = pc.getSenders().find(item => item.track?.kind === "video");
+
+      if (!screenTrack || !sender) {
+        screenStream.getTracks().forEach(track => track.stop());
+        setStatus("Could not start screen sharing.");
+        return;
+      }
+
+      screenStreamRef.current = screenStream;
+      await sender.replaceTrack(screenTrack);
+      setSharing(true);
+
+      screenTrack.onended = async () => {
+        const cameraTrack = streamRef.current?.getVideoTracks()[0];
+
+        if (cameraTrack && pcRef.current) {
+          const videoSender = pcRef.current
+            .getSenders()
+            .find(item => item.track?.kind === "video");
+
+          if (videoSender) await videoSender.replaceTrack(cameraTrack);
+        }
+
+        screenStreamRef.current = null;
+        setSharing(false);
+      };
+
+      setStatus("Sharing screen");
+    } catch (error) {
+      setStatus(error.message || "Screen sharing cancelled.");
+    }
+  }
+
   function toggleCamera() {
     const tracks = streamRef.current?.getVideoTracks() || [];
     const next = !cameraOff;
@@ -322,21 +427,29 @@ export default function CallManager({ user, activeChat }) {
 
       {status && <p className="call-status">{status}</p>}
 
+      <audio ref={remoteAudioRef} autoPlay playsInline />
+
       {call && (
-        <div className="call-panel">
-          <h3>
+        <div className={`nexora-call${minimized ? " minimized" : ""}`}>
+          <div className="nexora-call-top">
+            <h3>
             {call.direction === "incoming" && !call.accepted
               ? "Incoming call"
               : call.video
                 ? "Video call"
                 : "Voice call"}
-          </h3>
+            </h3>
+            <button type="button" onClick={() => setMinimized(value => !value)}>
+              {minimized ? "Restore" : "Minimize"}
+            </button>
+          </div>
 
-          {call.video && (
-            <div className="call-videos">
+          {!minimized && call.video && (
+            <div className="nexora-call-videos">
               <video
                 ref={remoteVideoRef}
                 autoPlay
+                muted
                 playsInline
               />
               <video
@@ -348,7 +461,7 @@ export default function CallManager({ user, activeChat }) {
             </div>
           )}
 
-          {call.direction === "incoming" && !call.accepted ? (
+          {!minimized && call.direction === "incoming" && !call.accepted ? (
             <>
               <button type="button" onClick={acceptCall}>
                 Accept
@@ -357,23 +470,32 @@ export default function CallManager({ user, activeChat }) {
                 Reject
               </button>
             </>
-          ) : (
-            <>
+          ) : !minimized ? (
+            <div className="nexora-call-controls">
               <button type="button" onClick={toggleMute}>
-                {muted ? "Unmute" : "Mute"}
+                {muted ? "Unmute mic" : "Mute mic"}
+              </button>
+              <button type="button" onClick={toggleSpeaker}>
+                {speakerOff ? "Speaker on" : "Speaker off"}
               </button>
 
               {call.video && (
-                <button type="button" onClick={toggleCamera}>
-                  {cameraOff ? "Camera on" : "Camera off"}
-                </button>
+                <>
+                  <button type="button" onClick={toggleCamera}>
+                    {cameraOff ? "Camera on" : "Camera off"}
+                  </button>
+                  <button type="button" onClick={toggleScreenShare}>
+                    {sharing ? "Stop sharing" : "Share screen"}
+                  </button>
+                </>
               )}
 
-              <button type="button" onClick={endCall}>
+              <button className="end-call-button" type="button" onClick={endCall}>
                 End call
               </button>
-            </>
-          )}
+            </div>
+          ) : null}
+          {!minimized && <p className="nexora-call-status">{status}</p>}
         </div>
       )}
     </div>
